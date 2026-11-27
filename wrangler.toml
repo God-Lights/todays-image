@@ -1,0 +1,12 @@
+name = "todays-image"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "todays-image-db"
+database_id = "d5e1a467-0f01-4525-8342-089fc0a53ff6"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "todays-image-photos"

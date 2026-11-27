@@ -1,1 +1,44 @@
-# todays-image
+# 오늘의 한 장 클럽판 (todays-image)
+
+하루에 딱 한 장 — 매일 0시(KST)에 바뀌는 수험 풍자 카드. 누구나 직접 만들어 올릴 수 있고, 올린 카드는 **선착순으로 맨 마지막 날 다음 날**에 들어간다.
+
+- 사이트: https://today-image.officialgl.com
+- 오늘 카드 고정 링크: https://today-image.officialgl.com/today
+
+## 구조
+
+| 경로 | 역할 |
+|---|---|
+| `public/` | 정적 페이지 (캔버스로 카드 그리기, 직접 만들기, PNG 저장) |
+| `functions/api/today.js` | `GET` 오늘 카드 한 장만. 날짜는 서버(KST)가 정한다 → 지난·내일 카드는 꺼낼 방법이 없음 |
+| `functions/api/next.js` | `GET` 지금 등록하면 들어갈 날 (내용 없음) |
+| `functions/api/cards.js` | `POST` 등록. 한 SQL 문으로 `max(기본 카드 다음 날, 오늘, 마지막 날+1)`을 잡아 동시 등록에도 안 겹침. IP당 하루 3장 |
+| `functions/api/cards/[day].js` | `DELETE` 등록할 때 받은 토큰(또는 `ADMIN_TOKEN`)으로 내리기 |
+| `functions/photo/[key].js` | R2 사진. 오늘 카드의 사진만 내보냄 |
+| `lib/cards.js` | 기본 카드 8장(2026-11-27 ~ 12-04), 공용 함수 |
+| `schema.sql` | D1 스키마 |
+
+## Cloudflare
+
+- Pages 프로젝트: 이 레포 연결, 빌드 명령 없음, 출력 디렉터리 `public` (`wrangler.toml`에 있음)
+- D1 `todays-image-db` → 바인딩 `DB` (스키마 적용됨)
+- R2 `todays-image-photos` → 바인딩 `PHOTOS`
+- 환경 변수(Secret): `ADMIN_TOKEN` (관리자 삭제용), `IP_SALT` (IP 해시 소금)
+- 커스텀 도메인: `today-image.officialgl.com`
+
+관리자 삭제:
+
+```sh
+curl -X DELETE https://today-image.officialgl.com/api/cards/<day> -H "authorization: Bearer $ADMIN_TOKEN"
+```
+
+`<day>`는 `Date.UTC(y, m-1, d) / 86400000` (예: 2026-12-05 → 20792).
+
+## 로컬 실행
+
+```sh
+npx wrangler d1 execute todays-image-db --local --file schema.sql
+npx wrangler pages dev
+```
+
+Idea by GodLights™

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="하루에 딱 한 장 — 매일 0시에 바뀌는 수험 풍자 카드. 직접 만들어 올리면 선착순으로 맨 끝 날짜에 올라가요.">
+<meta property="og:title" content="오늘의 한 장 클럽판">
+<meta property="og:description" content="하루에 딱 한 장, 매일 0시(KST)에 바뀌는 수험 카드">
+<title>오늘의 한 장 클럽판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+/* VOICE: 수험생 단톡방에 매일 올라오는 한 장 — 짧고 단호하게, 대신 클럽 조명 아래에서
+   IDEA: 클럽 포스터처럼 번쩍이는 오늘의 카드
+   PICTURE: 1080×1080 카드(캔버스) — 클럽 배경 위에 무지개 글리터 헤드라인, 빨간 번호 원
+   COLOUR and TYPE: 밤 보라 바탕 고정, 핫핑크·시안 포인트, Noto Sans KR 400–900 기울임
+   LAYOUT: 카드 왼쪽 크게, 오른쪽에 날짜 이동·저장·7일 목록, 820px 아래는 세로로 */
+:root{color-scheme:dark;--bg:#0E0718;--ink:#F3EEFF;--sub:#B9A9D6;--panel:#1A1029;--edge:#3D2B5C;--pink:#FF3EA5;--cyan:#2EE6FF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 500px at 10% -10%,rgba(255,62,165,.22),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(46,230,255,.16),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;margin-bottom:28px}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;letter-spacing:-1px;font-style:italic;padding-inline-end:.18em;background:linear-gradient(90deg,#FF4D4D,#FFB21C,#FFE94D,#4DFF88,#2EE6FF,#7C7CFF,#FF4DD2);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:0;color:var(--sub);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.card img,.card canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:18px;background:#1A0B2C;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 24px 60px -20px rgba(255,62,165,.45),0 10px 40px -10px rgba(46,230,255,.25)}
+.hint{margin:10px 2px 0;color:var(--sub);font-size:14px}
+.panel{background:var(--panel);border:2px solid var(--edge);border-radius:22px;padding:20px}
+.nav{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.nav strong{flex:1;text-align:center;font-size:20px;font-weight:900;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--edge);background:transparent;padding:0 14px;font-weight:700}
+button:hover{border-color:#5C4687}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.icon{width:44px;padding:0;display:grid;place-items:center}
+.row2{display:flex;gap:8px;margin-top:10px}
+.row2 button{flex:1}
+.save{background:linear-gradient(90deg,#FF3EA5,#FF6A3D);border-color:transparent;color:#fff}
+.save[hidden]{display:none}
+#status{min-height:22px;margin:8px 2px 0;font-size:14px;color:var(--sub)}
+h2{font-size:17px;margin:22px 0 8px;font-weight:900}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol button{width:100%;display:grid;grid-template-columns:14px 64px minmax(0,1fr);gap:10px;align-items:center;text-align:start;border-width:1.5px;border-color:transparent;padding:8px 10px;font-weight:500}
+ol button:hover{border-color:var(--edge)}
+ol button[aria-current=true]{border-color:var(--pink);background:rgba(255,62,165,.1)}
+.dot{width:14px;height:14px;border-radius:50%}
+.d{font-weight:700;font-size:14px;white-space:nowrap}
+.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.t small{color:var(--sub);font-size:13px;margin-inline-end:6px}
+.note{margin:14px 2px 0;color:var(--sub);font-size:13px}
+header>div{display:grid;gap:6px}
+.tabs{display:flex;gap:6px;background:var(--panel);border:2px solid var(--edge);border-radius:14px;padding:4px}
+.tabs button{border:0;border-radius:10px;min-height:40px}
+.tabs button[aria-pressed=true]{background:linear-gradient(90deg,#FF3EA5,#B44DFF);color:#fff}
+.kind{margin:8px 2px 0;text-align:center;color:var(--sub);font-size:14px;min-height:22px}
+.danger{width:100%;margin-top:8px;border-color:#6B2440;color:#FF9DB8}
+.ghost{background:transparent}
+.slotline{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(46,230,255,.1);border:1.5px solid rgba(46,230,255,.35);font-weight:700}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.lb{font-size:13px;color:var(--sub);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#120A1F;border:2px solid var(--edge);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+textarea{resize:vertical;line-height:1.5}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bgs button{display:grid;gap:4px;justify-items:center;padding:6px;font-size:13px;min-height:auto}
+.bgs img,.bgs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:grid;place-items:center;background:#120A1F;font-size:26px;color:var(--sub);background-size:cover;background-position:center}
+.bgs button[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,62,165,.35)}
+#mstatus{min-height:22px;margin:8px 2px 0;font-size:14px;color:var(--sub)}
+.save:disabled,.icon:disabled{opacity:.35;cursor:not-allowed}
+.mine{display:flex;align-items:center;gap:8px;padding:6px 0}
+.mine .t{flex:1}
+.danger.sm{width:auto;flex:none;white-space:nowrap;margin:0;min-height:40px}
+@media(min-width:821px){.card{position:sticky;top:16px}}
+body.solo header,body.solo .panel,body.solo #hint{display:none}
+body.solo .wrap{padding:16px}
+body.solo .grid{display:block}
+body.solo .card{position:static;width:min(100%,calc(100vh - 90px));margin:0 auto}
+.soloBar{display:none}
+body.solo .soloBar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px;color:var(--sub);font-size:14px;align-items:center}
+.soloBar button{min-height:40px}
+.link{display:flex;gap:8px;margin-top:8px}
+.link button{flex:1}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>오늘의 한 장 클럽판</h1>
+      <p>하루에 딱 한 장 · 직접 만들어 올리면 선착순으로 맨 끝 날짜에 올라가요</p>
+    </div>
+    <div class="tabs" role="group" aria-label="보기">
+      <button type="button" id="tabDaily" aria-pressed="true">오늘의 카드</button>
+      <button type="button" id="tabMake" aria-pressed="false">직접 만들기</button>
+    </div>
+  </header>
+  <div class="grid">
+    <section class="card" aria-label="카드">
+      <img id="cardImg" alt="" width="1080" height="1080">
+      <p class="hint" id="hint">이미지를 길게 누르거나 우클릭해도 저장할 수 있어요.</p>
+      <div class="soloBar"><span id="soloDate">오늘의 카드 · 매일 0시(KST)에 바뀌어요</span><button type="button" id="soloAll">직접 만들기</button></div>
+    </section>
+    <aside class="panel">
+      <div id="viewDaily">
+        <div class="nav"><strong id="dateTitle">—</strong></div>
+        <p class="kind" id="kind"></p>
+        <div class="row2">
+          <button class="save" id="save" hidden>PNG로 저장</button>
+        </div>
+        <div class="link"><button type="button" id="copyLink">오늘 카드 고정 링크 복사</button></div>
+        <button class="danger" id="del" hidden>이 카드 내리기</button>
+        <p id="status" role="status"></p>
+        <p class="note" id="queueNote">보이는 건 오늘 카드 한 장뿐이에요. 0시(KST)에 다음 카드로 바뀌고, 지난 카드와 내일 카드는 아무도 못 봐요. 기본 카드 8장이 끝나면 직접 만든 카드가 올라온 순서대로 하루에 한 장씩 나오고, 비어 있는 날은 기본 카드를 재방송해요.</p>
+      </div>
+
+      <form id="viewMake" hidden autocomplete="off">
+        <p class="slotline" id="slotLine">줄 서는 중…</p>
+        <div class="f"><span class="lb">배경</span>
+          <div class="bgs" id="bgs">
+            <button type="button" data-bg="club" aria-pressed="true"><img src="bg.jpg" alt="">클럽</button>
+            <button type="button" data-bg="king" aria-pressed="false"><img src="bg2.jpg" alt="">킹왕짱</button>
+            <button type="button" data-bg="game" aria-pressed="false"><img src="bg3.jpg" alt="">게이밍</button>
+            <button type="button" data-bg="photo" aria-pressed="false" id="photoBtn"><span class="ph" id="photoThumb">+</span>내 사진</button>
+          </div>
+          <input type="file" id="photoIn" accept="image/*" hidden>
+        </div>
+        <div class="two">
+          <label class="f"><span class="lb">종류</span><select data-k="series"><option>공부력</option><option>풍자</option></select></label>
+          <label class="f"><span class="lb">오른쪽 위 큰 글씨</span><input data-k="badge" maxlength="5"></label>
+        </div>
+        <label class="f"><span class="lb">헤드라인 첫 줄 (흰 글씨)</span><input data-k="h0" maxlength="24"></label>
+        <label class="f"><span class="lb">헤드라인 둘째 줄 (무지개)</span><input data-k="h1" maxlength="20" required></label>
+        <div class="two">
+          <label class="f"><span class="lb">인물·대상</span><input data-k="chip" maxlength="16"></label>
+          <label class="f"><span class="lb">한 줄 설명</span><input data-k="chipDesc" maxlength="40"></label>
+        </div>
+        <label class="f"><span class="lb">본문</span><textarea data-k="body" maxlength="220" rows="4"></textarea></label>
+        <label class="f"><span class="lb">빨간 한 줄</span><input data-k="punch" maxlength="34"></label>
+        <label class="f"><span class="lb">출처</span><input data-k="source" maxlength="60"></label>
+        <div class="two">
+          <label class="f"><span class="lb">빨간 알약</span><input data-k="lab" maxlength="10"></label>
+          <label class="f"><span class="lb">방법 제목</span><input data-k="tryTitle" maxlength="18"></label>
+        </div>
+        <label class="f"><span class="lb">① 할 일</span><input data-k="i0" maxlength="30"></label>
+        <label class="f"><span class="lb">② 할 일</span><input data-k="i1" maxlength="30"></label>
+        <label class="f"><span class="lb">③ 할 일</span><input data-k="i2" maxlength="30"></label>
+        <div class="two">
+          <label class="f"><span class="lb">왼쪽 아래</span><input data-k="tag" maxlength="16"></label>
+          <label class="f"><span class="lb">오른쪽 아래</span><input data-k="cta" maxlength="18"></label>
+        </div>
+        <div class="two">
+          <label class="f"><span class="lb">D-day 옆 문구</span><input data-k="dsub" maxlength="20"></label>
+          <label class="f"><span class="lb">만든 사람 (닉네임)</span><input data-k="nick" maxlength="12"></label>
+        </div>
+        <div class="row2">
+          <button type="button" id="loadToday">오늘 카드 가져오기</button>
+          <button type="button" id="clear">비우기</button>
+        </div>
+        <div class="row2">
+          <button type="button" class="ghost" id="save2" hidden>PNG로 저장</button>
+          <button type="submit" class="save" id="submit">선착순 등록</button>
+        </div>
+        <p id="mstatus" role="status"></p>
+        <div id="mineBox" hidden><h2>내가 줄 선 카드</h2><ol id="mineList"></ol></div>
+        <p class="note">처음엔 예시(피터 드러커 템플릿)로 채워 뒀어요. 등록하면 그 날짜 0시(KST)에 모두에게 공개돼요. 올린 이 브라우저에서만 내릴 수 있어요. 한 사람당 하루 3장까지.</p>
+      </form>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const SERIES_COL = {"풍자":"#FF3EA5", "공부력":"#2EE6FF"};
+const RAINBOW = ["#FF3B3B","#FF9F1C","#FFE94D","#4DFF88","#2EE6FF","#4D7CFF","#B44DFF","#FF4DD2"];
+const DAY = 864e5, KST = 9*3600e3;
+const ANCHOR = Date.UTC(2026,10,27)/DAY;
+const EXAM = Date.UTC(2027,10,18)/DAY;     // 2028학년도 수능
+const DOW = ["SUN","MON","TUE","WED","THU","FRI","SAT"], DOWK = ["일","월","화","수","목","금","토"];
+const mod = (a,n) => ((a%n)+n)%n;
+const todayDn = () => Math.floor((Date.now()+KST)/DAY);
+const ymd = dn => { const d = new Date(dn*DAY); return {y:d.getUTCFullYear(), m:d.getUTCMonth()+1, d:d.getUTCDate(), w:d.getUTCDay()}; };
+const p2 = n => String(n).padStart(2,"0");
+const iso = dn => { const t = ymd(dn); return `${t.y}-${p2(t.m)}-${p2(t.d)}`; };
+const part = dn => { if (dn !== todayDn()) return "아침"; const h = new Date(Date.now()+KST).getUTCHours(); return h<11 ? "아침" : h<17 ? "점심" : "저녁"; };
+const rng = seed => () => { seed |= 0; seed = seed+0x6D2B79F5|0; let t = Math.imul(seed^seed>>>15,1|seed); t = t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+
+const FONT = '"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const F = (w,s) => `${w} ${s}px ${FONT}`;
+const SZ = 1080, SKEW = -0.13, INK = "#150822";
+const cv = document.createElement("canvas"); cv.width = cv.height = SZ;
+const ctx = cv.getContext("2d");
+const oc = document.createElement("canvas"); oc.width = oc.height = SZ;
+const o = oc.getContext("2d");
+const rr = (c,x,y,w,h,r) => { c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); };
+const sk = (c,y,a=SKEW) => c.setTransform(1,0,a,1,-a*y,0);
+const fit = (text,w,s,min,max) => { for (; s>min; s--) { ctx.font = F(w,s); if (ctx.measureText(text).width <= max) break; } ctx.font = F(w,s); return s; };
+function wrap(text, max) {
+  const out = []; let line = "";
+  for (const word of text.split(" ")) {
+    const t = line ? line+" "+word : word;
+    if (ctx.measureText(t).width <= max) { line = t; continue; }
+    if (line) out.push(line);
+    line = "";
+    for (const ch of word) { if (ctx.measureText(line+ch).width > max && line) { out.push(line); line = ""; } line += ch; }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+// 글자 가장자리 빛/그늘: 글자에서 살짝 밀린 글자를 빼면 위(아래) 테두리만 남는다
+const ec = document.createElement("canvas"); ec.width = ec.height = SZ;
+const e = ec.getContext("2d");
+function edge(text, x, y, s, w, align, skew, dy, color) {
+  e.setTransform(1,0,0,1,0,0); e.clearRect(0,0,SZ,SZ); e.globalCompositeOperation = "source-over";
+  if (skew) sk(e,y,skew);
+  e.font = F(w,s); e.textAlign = align; e.textBaseline = "alphabetic";
+  e.fillStyle = color; e.fillText(text,x,y);
+  e.globalCompositeOperation = "destination-out"; e.fillStyle = "#000"; e.fillText(text,x,y+dy);
+  e.globalCompositeOperation = "source-over";
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(ec,0,0); ctx.restore();
+}
+// 돌출 층: 멀수록 짙게
+function extrude(text, x, y, depth, lw, far, near) {
+  const n = Math.max(2, Math.round(depth/1.5));
+  for (let i = n; i >= 1; i--) {
+    const k = i/n;
+    ctx.strokeStyle = ctx.fillStyle = k > .5 ? far : near;
+    ctx.lineWidth = lw; ctx.strokeText(text, x+depth*k*.5, y+depth*k); ctx.fillText(text, x+depth*k*.5, y+depth*k);
+  }
+}
+
+// 굵은 테두리 글씨 (템플릿의 흰 글씨 + 짙은 외곽선 + 입체 돌출 + 윗면 빛)
+function hard(text, x, y, {w=900, s=30, fill="#FFFFFF", sw, align="left", skew=0, inner, ext=0}={}) {
+  const lw = sw ?? s*.24;
+  ctx.save(); if (skew) sk(ctx,y,skew);
+  ctx.font = F(w,s); ctx.textAlign = align; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = s*.4; ctx.shadowOffsetY = s*.1;
+  if (ext) extrude(text, x, y, ext, lw, "#07030E", "#2E2148");
+  ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.strokeText(text,x,y);
+  ctx.shadowColor = "transparent";
+  if (inner) { ctx.strokeStyle = inner; ctx.lineWidth = s*.11; ctx.strokeText(text,x,y); }
+  let f = typeof fill === "function" ? fill(ctx.measureText(text).width) : fill;
+  if (ext && fill === "#FFFFFF") { f = ctx.createLinearGradient(0,y-s*.8,0,y+s*.05); f.addColorStop(0,"#FFFFFF"); f.addColorStop(.55,"#FFFFFF"); f.addColorStop(1,"#C9BEE6"); }
+  ctx.fillStyle = f; ctx.fillText(text,x,y); ctx.restore();
+  if (ext) {
+    edge(text, x, y, s, w, align, skew, -Math.max(1.5,s*.045), "rgba(40,20,80,.55)");
+    edge(text, x, y, s, w, align, skew, Math.max(1.2,s*.035), "rgba(255,255,255,.95)");
+  }
+}
+
+// 무지개 글리터 + 깊은 입체 돌출 + 크롬 윗빛 + 핑크 글로우 (템플릿 '어디로 새는지 모를 뿐이다', '24h')
+function rainbow(text, x, y, s, align, R) {
+  ctx.font = F(900,s);
+  const w = ctx.measureText(text).width, x0 = align === "right" ? x-w : x, d = Math.max(7, s*.16);
+  ctx.save(); sk(ctx,y); ctx.font = F(900,s); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = s*.3; ctx.shadowOffsetY = s*.12;
+  const n = Math.round(d/1.4);
+  for (let i = n; i >= 1; i--) {
+    const k = i/n;
+    if (i === n-1) ctx.shadowColor = "transparent";
+    ctx.strokeStyle = ctx.fillStyle = k > .7 ? "#0B0215" : k > .35 ? "#2A0846" : "#5A1A86";
+    ctx.lineWidth = s*.17; ctx.strokeText(text, x0+d*k*.5, y+d*k); ctx.fillText(text, x0+d*k*.5, y+d*k);
+  }
+  ctx.shadowColor = "rgba(255,70,210,.85)"; ctx.shadowBlur = s*.45; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = INK; ctx.lineWidth = s*.17; ctx.strokeText(text,x0,y);
+  ctx.shadowColor = "transparent";
+  const wg = ctx.createLinearGradient(0,y-s*.85,0,y+s*.1);
+  wg.addColorStop(0,"#FFFFFF"); wg.addColorStop(.6,"#F2E9FF"); wg.addColorStop(1,"#9F8CC8");
+  ctx.strokeStyle = wg; ctx.lineWidth = s*.085; ctx.strokeText(text,x0,y);
+  ctx.restore();
+
+  o.setTransform(1,0,0,1,0,0); o.clearRect(0,0,SZ,SZ); o.globalCompositeOperation = "source-over";
+  sk(o,y); o.font = F(900,s); o.textAlign = "left"; o.textBaseline = "alphabetic";
+  const g = o.createLinearGradient(x0,0,x0+w,0);
+  RAINBOW.forEach((c,i) => g.addColorStop(i/(RAINBOW.length-1), c));
+  o.fillStyle = g; o.fillText(text,x0,y);
+  o.setTransform(1,0,0,1,0,0); o.globalCompositeOperation = "source-atop";
+  const hl = o.createLinearGradient(0,y-s*.85,0,y+s*.1);
+  hl.addColorStop(0,"rgba(255,255,255,.6)"); hl.addColorStop(.42,"rgba(255,255,255,.12)"); hl.addColorStop(.48,"rgba(50,0,80,.22)"); hl.addColorStop(1,"rgba(50,0,80,.42)");
+  o.fillStyle = hl; o.fillRect(x0-s, y-s, w+2*s, s*1.3);
+  const m = Math.round(w*s/90);
+  for (let i = 0; i < m; i++) {
+    const px = x0-s*.3+R()*(w+s*.6), py = y-s*.95+R()*s*1.1, r = .5+R()*1.7;
+    o.fillStyle = R() < .78 ? `rgba(255,255,255,${.35+R()*.6})` : `rgba(40,0,70,${.2+R()*.3})`;
+    o.beginPath(); o.arc(px,py,r,0,7); o.fill();
+  }
+  o.globalCompositeOperation = "source-over";
+  ctx.drawImage(oc,0,0);
+  edge(text, x0, y, s, 900, "left", SKEW, -s*.05, "rgba(30,0,60,.55)");
+  edge(text, x0, y, s, 900, "left", SKEW, s*.04, "rgba(255,255,255,.9)");
+}
+
+// 유광 버튼 모양: 바닥 두께 + 위쪽 반사광
+function gloss(x, y, w, h, r, top, bot, base, glow) {
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = base; rr(ctx,x,y+5,w,h,r); ctx.fill(); ctx.restore();
+  const g = ctx.createLinearGradient(0,y,0,y+h); g.addColorStop(0,top); g.addColorStop(1,bot);
+  ctx.fillStyle = g; rr(ctx,x,y,w,h,r); ctx.fill();
+  ctx.save(); rr(ctx,x,y,w,h,r); ctx.clip();
+  const s = ctx.createLinearGradient(0,y,0,y+h*.55); s.addColorStop(0,"rgba(255,255,255,.75)"); s.addColorStop(1,"rgba(255,255,255,.05)");
+  ctx.fillStyle = s; rr(ctx,x+h*.18,y+2.5,w-h*.36,h*.45,Math.min(r,h*.22)); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.5; rr(ctx,x+.75,y+.75,w-1.5,h-1.5,r-.75); ctx.stroke();
+}
+
+function star(x,y,r,a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#FFFFFF"; ctx.shadowColor = "rgba(255,255,255,.9)"; ctx.shadowBlur = r*1.6;
+  ctx.beginPath(); ctx.moveTo(x,y-r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.quadraticCurveTo(x,y,x,y+r); ctx.quadraticCurveTo(x,y,x-r,y); ctx.quadraticCurveTo(x,y,x,y-r); ctx.fill();
+  ctx.restore();
+}
+
+const BG = {club:new Image(), king:new Image(), game:new Image()};
+BG.club.src = "bg.jpg"; BG.king.src = "bg2.jpg"; BG.game.src = "bg3.jpg";
+const BGK = ["club","king","game"];
+const photoCache = new Map();
+function photoImg(url) {
+  if (!url) return null;
+  let im = photoCache.get(url);
+  if (!im) { im = new Image(); im.onload = schedule; im.src = url; photoCache.set(url, im); }
+  return im;
+}
+function cover(im) {
+  const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(SZ/iw, SZ/ih), w = iw*k, h = ih*k;
+  ctx.drawImage(im, (SZ-w)/2, (SZ-h)/2, w, h);
+}
+
+function drawCard(c, dn, im) {
+  const t = ymd(dn), R = rng(dn*7919), L = 60, RT = 1022;
+  ctx.setTransform(1,0,0,1,0,0); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#1A0B2C"; ctx.fillRect(0,0,SZ,SZ);
+  if (im && im.complete && im.naturalWidth) cover(im);
+  // 글씨 구역만 눌러 주는 어둠
+  const sh = ctx.createLinearGradient(0,0,0,SZ);
+  sh.addColorStop(0,"rgba(14,4,30,.55)"); sh.addColorStop(.11,"rgba(14,4,30,.12)"); sh.addColorStop(.24,"rgba(14,4,30,.22)");
+  sh.addColorStop(.42,"rgba(14,4,30,.52)"); sh.addColorStop(.7,"rgba(14,4,30,.64)"); sh.addColorStop(1,"rgba(10,2,22,.84)");
+  ctx.fillStyle = sh; ctx.fillRect(0,0,SZ,SZ);
+  const vg = ctx.createRadialGradient(540,540,380,540,540,800);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(8,0,20,.55)");
+  ctx.fillStyle = vg; ctx.fillRect(0,0,SZ,SZ);
+  for (let i = 0; i < 22; i++) star(R()*SZ, R()*SZ, 4+R()*12, .35+R()*.55);
+
+  // D-day 알약 + 날짜
+  const left = EXAM-dn, dd = left>0 ? `D-${left}` : left===0 ? "D-DAY" : `D+${-left}`;
+  ctx.font = F(900,30); const dw = ctx.measureText(dd).width+44;
+  gloss(L,32,dw,50,25,"#FFFFFF","#FFD0E6","#C2306E","rgba(255,80,170,.9)");
+  const rg = ctx.createLinearGradient(0,40,0,74); rg.addColorStop(0,"#FF4D5E"); rg.addColorStop(1,"#D3002E");
+  ctx.fillStyle = "#7A0020"; ctx.fillText(dd, L+22, 70); ctx.fillStyle = rg; ctx.fillText(dd, L+22, 68);
+  const dl = [c.dsub, `${p2(t.m)}.${p2(t.d)} ${DOW[t.w]}`, part(dn)].filter(Boolean).join(" · ");
+  const ds = fit(dl,700,24,16,700-dw);
+  hard(dl, L+dw+16, 66, {w:700, s:ds});
+
+  // 오른쪽 위 큰 글씨 ('24h' 자리)
+  if (c.badge) { ctx.font = F(900,130); const bs = Math.min(130, Math.floor(130*300/ctx.measureText(c.badge).width)); rainbow(c.badge, RT, 196, bs, "right", R); }
+
+  // 미리 재 보기: 본문 크기를 고르고, 남는 높이는 위아래로 나눠 준다
+  const LIMIT = 760, h0 = c.h[0] || "", h1 = c.h[1] || "";
+  const s0 = fit(h0,900,62,40,880), s1 = fit(h1,900,104,54,930);
+  let b = 23, lines, lh;
+  const yb0 = 330+s1*1.08+68+46;
+  for (; b >= 17; b--) { ctx.font = F(700,b); lines = wrap(c.body || "", RT-L-10); lh = b*1.5; if (yb0+lines.length*lh+78 <= LIMIT) break; }
+  const off = Math.max(0, Math.round((LIMIT-(yb0+lines.length*lh+78))/2));
+
+  // 헤드라인
+  if (h0) hard(h0, L+6, 330+off, {s:s0, skew:SKEW, sw:s0*.26, ext:s0*.14});
+  if (h1) rainbow(h1, L, 330+off+s1*1.08, s1, "left", R);
+  let y = 330+off+s1*1.08+68;
+
+  // 인물·대상 + 설명
+  let nw = 0;
+  if (c.chip) { const ns = fit(c.chip,900,34,26,420); nw = ctx.measureText(c.chip).width+20; hard(c.chip, L, y, {s:ns, ext:5}); }
+  if (c.chipDesc) { const cs = fit(`‘${c.chipDesc}’`,700,22,16,RT-L-nw-4); hard(`‘${c.chipDesc}’`, L+nw, y-2, {w:700, s:cs, sw:5}); }
+  y += 46;
+
+  // 본문 + 빨간 한 줄 + 출처
+  lines.forEach((ln,i) => hard(ln, L+4, y+i*lh+b*.4, {w:700, s:b, sw:5.5}));
+  y += lines.length*lh+24;
+  const ps = fit(`“${c.punch}”`,900,34,22,RT-L-10);
+  if (c.punch) hard(`“${c.punch}”`, L+2, y+ps*.4, {s:ps, sw:ps*.34, ext:5, inner:"#FFFFFF", fill: () => { const g = ctx.createLinearGradient(0,y-ps*.6,0,y+ps*.4); g.addColorStop(0,"#FF6A3D"); g.addColorStop(1,"#E8002D"); return g; }});
+  const src = [c.nick ? `만든 사람 ${c.nick}` : "", c.source].filter(Boolean).join(" · ");
+  if (src) { const ss = fit(`— ${src}`,400,15,12,RT-L-10); hard(`— ${src}`, L+4, y+ps*.4+32, {w:400, s:ss, sw:4, fill:"rgba(255,255,255,.88)"}); }
+
+  // 빨간 알약 + 방법 제목
+  const lab = c.lab || (c.series === "풍자" ? "오늘의 양심법" : "오늘의 공부법");
+  ctx.font = F(700,23); const lw = ctx.measureText(lab).width+40, ly = 790;
+  gloss(L,ly,lw,46,23,"#FF6A5E","#C4001F","#6E0012","rgba(255,30,60,.85)");
+  ctx.fillStyle = "rgba(90,0,15,.7)"; ctx.fillText(lab, L+20, ly+33);
+  ctx.fillStyle = "#FFFFFF"; ctx.fillText(lab, L+20, ly+31);
+  if (c.tryTitle) { const ts = fit(c.tryTitle,900,46,30,RT-L-lw-30); hard(c.tryTitle, L+lw+22, ly+38, {s:ts, skew:SKEW, sw:ts*.26, ext:ts*.14}); }
+
+  // 번호 목록
+  c.items.filter(Boolean).slice(0,3).forEach((it,i) => {
+    const cy = 884+i*52, cx = L+24;
+    ctx.save(); ctx.shadowColor = "rgba(255,30,60,.7)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "#5E000F"; ctx.beginPath(); ctx.arc(cx,cy+4,22,0,7); ctx.fill(); ctx.restore();
+    const cg = ctx.createRadialGradient(cx-7,cy-9,2,cx,cy,24); cg.addColorStop(0,"#FF9C8C"); cg.addColorStop(.45,"#F0172F"); cg.addColorStop(1,"#9A0016");
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx,cy,22,0,7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,22,0,7); ctx.clip();
+    const cs2 = ctx.createLinearGradient(0,cy-21,0,cy); cs2.addColorStop(0,"rgba(255,255,255,.8)"); cs2.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle = cs2; ctx.beginPath(); ctx.ellipse(cx,cy-10,15,9,0,0,7); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx,cy,21,0,7); ctx.stroke();
+    ctx.font = F(900,24); ctx.textAlign = "center"; ctx.fillStyle = "rgba(80,0,10,.8)"; ctx.fillText(String(i+1), cx+1, cy+11);
+    ctx.fillStyle = "#FFFFFF"; ctx.fillText(String(i+1), cx, cy+9); ctx.textAlign = "left";
+    const is = fit(it,700,27,18,RT-L-66);
+    hard(it, L+64, cy+is*.36, {w:700, s:is, sw:6, ext:3});
+  });
+
+  // 바닥줄
+  ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(L,1022,RT-L,1.5);
+  if (c.tag) hard(c.tag, L, 1058, {w:900, s:23, sw:6, ext:3});
+  hard(c.cta || "오늘바로 한 가지만 해보기", RT, 1058, {w:700, s:23, sw:6, align:"right", ext:3});
+  ctx.setTransform(1,0,0,1,0,0);
+}
+
+// ---------- 서버에서 오늘 카드 한 장만 받는다 (지난 카드·내일 카드는 서버가 아예 안 준다) ----------
+const LIM = {series:6,lab:10,tag:16,dsub:20,badge:5,h0:24,h1:20,chip:16,chipDesc:40,body:220,punch:34,source:60,tryTitle:18,i0:30,i1:30,i2:30,cta:18,nick:12};
+const str = (v,n) => typeof v === "string" ? v.slice(0,n) : "";
+function toCard(f) {
+  return {series: f.series === "풍자" ? "풍자" : "공부력", lab:f.lab, tag:f.tag, dsub:f.dsub, badge:f.badge, h:[f.h0, f.h1],
+    chip:f.chip, chipDesc:f.chipDesc, body:f.body, punch:f.punch, source:f.source, tryTitle:f.tryTitle,
+    items:[f.i0, f.i1, f.i2], cta:f.cta, nick:f.nick};
+}
+function flat(c) {
+  const h = Array.isArray(c.h) ? c.h : [], it = Array.isArray(c.items) ? c.items : [];
+  const f = {series:c.series, lab:c.lab, tag:c.tag, dsub:c.dsub, badge:c.badge, h0:h[0], h1:h[1], chip:c.chip, chipDesc:c.chipDesc,
+    body:c.body, punch:c.punch, source:c.source, tryTitle:c.tryTitle, i0:it[0], i1:it[1], i2:it[2], cta:c.cta, nick:c.nick};
+  for (const k in LIM) f[k] = str(f[k], LIM[k]);
+  return f;
+}
+
+const $ = id => document.getElementById(id);
+let img = $("cardImg");
+const status = $("status"), mstatus = $("mstatus");
+let mode = "daily", today = null, nextDay = null;
+const altOf = c => [c.tag, c.h.join(" "), c.chip+" — "+c.chipDesc, c.body, c.punch, c.tryTitle+": "+c.items.filter(Boolean).join(", "), c.source].filter(Boolean).join(". ");
+function show(c) {
+  try { img.src = cv.toDataURL("image/png"); img.alt = altOf(c); }
+  catch (e) { if (img !== cv) { cv.setAttribute("role","img"); img.replaceWith(cv); img = cv; } cv.setAttribute("aria-label", altOf(c)); }
+}
+const fmt = dn => { const t = ymd(dn); return `${t.m}월 ${t.d}일 (${DOWK[t.w]})`; };
+const fontsFor = txt => document.fonts && document.fonts.load ? Promise.all([400,700,900].map(w => document.fonts.load(F(w,24), txt))).catch(() => {}) : Promise.resolve();
+
+// 내가 올린 카드: 지우기 토큰은 이 브라우저에만 남는다
+const MINE_KEY = "todays-image-mine";
+const myList = () => { try { const a = JSON.parse(localStorage.getItem(MINE_KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && Number.isInteger(x.day) && typeof x.token === "string") : []; } catch (e) { return []; } };
+const saveMine = a => { try { localStorage.setItem(MINE_KEY, JSON.stringify(a.slice(-50))); } catch (e) {} };
+
+async function loadToday() {
+  try {
+    const r = await fetch("/api/today", {cache:"no-store"});
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const c = toCard(flat(j.card || {}));
+    today = {day: j.day, kind: j.kind, c, bg: j.bg, photo: typeof j.photo === "string" && j.photo.startsWith("/photo/") ? j.photo : ""};
+    status.textContent = "";
+    await fontsFor(Object.values(flat(j.card || {})).join(" "));
+  } catch (e) { today = null; status.textContent = "오늘 카드를 불러오지 못했어요. 새로고침해 주세요."; }
+  schedule();
+}
+async function loadNext() {
+  try { const r = await fetch("/api/next", {cache:"no-store"}); if (r.ok) { const j = await r.json(); if (Number.isInteger(j.day)) nextDay = j.day; } } catch (e) {}
+  schedule();
+}
+const imFor = t => t.bg === "photo" && t.photo ? photoImg(t.photo) : (BG[t.bg] || BG.club);
+
+// ---------- 오늘의 카드 ----------
+function renderDaily() {
+  if (!today) { $("dateTitle").textContent = fmt(todayDn()); $("kind").textContent = "불러오는 중…"; return; }
+  drawCard(today.c, today.day, imFor(today)); show(today.c);
+  $("dateTitle").textContent = fmt(today.day) + " · 오늘";
+  if (document.body.classList.contains("solo")) $("soloDate").textContent = `${fmt(today.day)} 오늘의 카드 · 매일 0시(KST)에 바뀌어요`;
+  $("kind").textContent = today.kind === "slot" ? `직접 만든 카드${today.c.nick ? " · "+today.c.nick : ""}` : today.kind === "rerun" ? "빈 날이라 재방송 중이에요" : "기본 카드";
+  $("del").hidden = !(today.kind === "slot" && myList().some(x => x.day === today.day));
+}
+
+// ---------- 직접 만들기 ----------
+const SAMPLE = {series:"공부력", lab:"오늘의 공부법", tag:"예비 고3 · 공부력", dsub:"2028 수능까지", badge:"24h",
+  h0:"시간이 없다고 말하지 마라.", h1:"어디로 새는지 모를 뿐이다.", chip:"피터 드러커", chipDesc:"경영학의 아버지라 불리는 사상가",
+  body:"드러커는 수많은 리더를 관찰한 끝에 결론을 내렸다. 성과를 내는 사람은 일부터 시작하지 않는다. 자기 시간이 실제로 어디에 쓰이는지 기록하는 것부터 시작한다.",
+  punch:"시간을 관리하지 못하면, 아무것도 관리할 수 없다.", source:"『자기경영노트』", tryTitle:"주말 시간 기록표",
+  i0:"이번 주말, 1시간마다 한 일을 한 줄씩 적는다", i1:"휴대폰·멍때리기처럼 새는 시간에 빨간 표시를 한다", i2:"다음 주말엔 빨간 칸 중 2시간만 공부로 바꾼다",
+  cta:"오늘바로 한 가지만 해보기", nick:""};
+const form = $("viewMake"), inputs = [...form.querySelectorAll("[data-k]")];
+let mine = {...SAMPLE}, myBg = "club", myPhoto = "", myPhotoImg = null;
+try { const s = JSON.parse(localStorage.getItem("todays-image-draft") || "null"); if (s && typeof s === "object") { for (const k in LIM) if (typeof s[k] === "string") mine[k] = s[k].slice(0,LIM[k]); if (["club","king","game"].includes(s.bg)) myBg = s.bg; } } catch (e) {}
+const fillForm = () => inputs.forEach(el => { el.value = mine[el.dataset.k] ?? ""; });
+fillForm();
+function paintBgs() { for (const b of $("bgs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.bg === myBg)); }
+paintBgs();
+function renderMake() {
+  const dn = nextDay ?? todayDn(), c = toCard(mine);
+  drawCard(c, dn, myBg === "photo" ? myPhotoImg : BG[myBg]); show(c);
+  renderMine();
+  $("slotLine").textContent = nextDay === null ? "다음 빈 날을 확인하는 중…" : nextDay <= todayDn() ? "지금 등록하면 오늘 카드로 바로 올라가요" : `지금 등록하면 ${fmt(nextDay)}에 올라가요 (그날 0시 전엔 아무도 못 봐요)`;
+}
+
+// 입력은 프레임마다 한 번만 다시 그린다 (새로 친 글자의 글꼴부터 불러온다)
+let queued = false;
+function schedule() {
+  if (queued) return; queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    if (mode === "make") fontsFor(Object.values(mine).join(" ")).then(renderMake);
+    else renderDaily();
+  });
+}
+let saveT = 0;
+form.addEventListener("input", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  mine[k] = e.target.value;
+  clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("todays-image-draft", JSON.stringify({...mine, bg: myBg === "photo" ? "club" : myBg})); } catch (err) {} }, 500);
+  schedule();
+});
+$("bgs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.bg === "photo" && (!myPhotoImg || e.detail > 1)) { $("photoIn").click(); return; }
+  myBg = b.dataset.bg; paintBgs(); schedule();
+});
+$("photoIn").addEventListener("change", () => {
+  const file = $("photoIn").files[0]; if (!file) return;
+  const url = URL.createObjectURL(file), raw = new Image();
+  raw.onload = () => {
+    const side = 1080, tc = document.createElement("canvas"); tc.width = tc.height = side;
+    const k = Math.max(side/raw.naturalWidth, side/raw.naturalHeight), w = raw.naturalWidth*k, h = raw.naturalHeight*k;
+    tc.getContext("2d").drawImage(raw, (side-w)/2, (side-h)/2, w, h);
+    URL.revokeObjectURL(url);
+    let q = .85; myPhoto = tc.toDataURL("image/jpeg", q);
+    while (myPhoto.length > 900000 && q > .45) { q -= .08; myPhoto = tc.toDataURL("image/jpeg", q); }
+    myPhotoImg = new Image(); myPhotoImg.onload = schedule; myPhotoImg.src = myPhoto;
+    $("photoThumb").textContent = ""; $("photoThumb").style.backgroundImage = `url("${myPhoto}")`;
+    myBg = "photo"; paintBgs();
+    mstatus.textContent = "내 사진을 배경으로 넣었어요. 다시 고르려면 '내 사진'을 두 번 누르세요.";
+  };
+  raw.onerror = () => { URL.revokeObjectURL(url); mstatus.textContent = "이 파일은 사진으로 열 수 없어요."; };
+  raw.src = url;
+  $("photoIn").value = "";
+});
+$("loadToday").addEventListener("click", () => {
+  if (!today) { mstatus.textContent = "오늘 카드를 아직 못 불러왔어요."; return; }
+  mine = {...flat(today.c), nick: mine.nick, cta: today.c.cta || SAMPLE.cta};
+  fillForm(); mstatus.textContent = "오늘 카드를 가져왔어요. 고쳐서 올려 보세요."; schedule();
+});
+$("clear").addEventListener("click", () => {
+  for (const k in mine) mine[k] = "";
+  mine.series = "공부력"; mine.cta = SAMPLE.cta; mine.tag = "예비 고3 · 공부력"; mine.dsub = "2028 수능까지";
+  fillForm(); mstatus.textContent = "비웠어요."; schedule();
+});
+
+// 선착순: 서버가 한 번의 쿼리로 '맨 마지막 날 + 1'을 잡아 준다
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!mine.h1.trim() || !mine.body.trim()) { mstatus.textContent = "헤드라인 둘째 줄과 본문은 꼭 채워 주세요."; return; }
+  const btn = $("submit"); btn.disabled = true; mstatus.textContent = "줄 서는 중…";
+  const data = {};
+  for (const k in LIM) data[k] = str(mine[k], LIM[k]).trim();
+  data.bg = myBg; data.photo = myBg === "photo" ? myPhoto : "";
+  try {
+    const r = await fetch("/api/cards", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(data)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      mstatus.textContent = r.status === 429 ? "한 사람당 하루 3장까지만 올릴 수 있어요. 내일 다시 해 주세요."
+        : r.status === 413 ? "사진이 너무 커요. 다른 사진으로 해 주세요."
+        : (typeof j.error === "string" ? j.error : "지금은 등록할 수 없어요. 잠시 뒤 다시 해 주세요.");
+      return;
+    }
+    saveMine([...myList(), {day: j.day, token: j.token, h1: data.h1}]);
+    mstatus.textContent = j.day > todayDn() ? `등록했어요! ${fmt(j.day)} 0시에 공개돼요. 그 전엔 아무도 못 봐요.` : "등록했어요! 오늘 카드로 바로 올라갔어요.";
+    await loadNext();
+    if (j.day <= todayDn()) { await loadToday(); setMode("daily"); }
+  } catch (err) { mstatus.textContent = "지금은 등록할 수 없어요. 잠시 뒤 다시 해 주세요."; }
+  finally { btn.disabled = false; }
+});
+async function removeCard(day, token) {
+  const r = await fetch("/api/cards/" + day, {method:"DELETE", headers:{authorization:"Bearer " + token}});
+  if (!r.ok && r.status !== 404) throw new Error(r.status);
+  saveMine(myList().filter(x => x.day !== day));
+}
+$("del").addEventListener("click", async () => {
+  const m = today && myList().find(x => x.day === today.day); if (!m) return;
+  try { await removeCard(m.day, m.token); status.textContent = "카드를 내렸어요. 오늘은 재방송이 나와요."; await loadToday(); loadNext(); }
+  catch (err) { status.textContent = "내리지 못했어요. 잠시 뒤 다시 해 주세요."; }
+});
+
+// 내가 줄 선(아직 안 열린) 카드: 날짜와 헤드라인만, 직접 내릴 수 있게
+function renderMine() {
+  const list = $("mineList"), t0 = todayDn(), rows = myList().filter(x => x.day > t0).sort((a,b) => a.day-b.day);
+  list.innerHTML = "";
+  for (const m of rows) {
+    const li = document.createElement("li"), row = document.createElement("div"); row.className = "mine";
+    const tx = document.createElement("span"); tx.className = "t";
+    const sm = document.createElement("small"); sm.textContent = fmt(m.day);
+    tx.append(sm, str(m.h1, 20));
+    const del = document.createElement("button"); del.type = "button"; del.className = "danger sm"; del.textContent = "내리기";
+    del.addEventListener("click", async () => {
+      try { await removeCard(m.day, m.token); mstatus.textContent = `${fmt(m.day)} 카드를 내렸어요.`; loadNext(); renderMine(); }
+      catch (err) { mstatus.textContent = "내리지 못했어요. 잠시 뒤 다시 해 주세요."; }
+    });
+    row.append(tx, del); li.append(row); list.append(li);
+  }
+  $("mineBox").hidden = rows.length === 0;
+}
+
+// ---------- 화면 전환 + 주소 ----------
+function setMode(m) {
+  mode = m;
+  $("viewDaily").hidden = m !== "daily"; $("viewMake").hidden = m !== "make";
+  $("tabDaily").setAttribute("aria-pressed", String(m === "daily")); $("tabMake").setAttribute("aria-pressed", String(m === "make"));
+  $("hint").textContent = m === "make" ? "입력하는 대로 바로 그려져요. 이미지를 길게 누르거나 우클릭해도 저장할 수 있어요." : "이미지를 길게 누르거나 우클릭해도 저장할 수 있어요.";
+  const h = m === "make" ? "#make" : "";
+  if (location.hash !== h && !document.body.classList.contains("solo")) { try { history.replaceState(null, "", location.pathname + h); } catch (e) {} }
+  if (m === "make") loadNext();
+  schedule();
+}
+function fromHash() {
+  const solo = location.hash === "#today";
+  document.body.classList.toggle("solo", solo);
+  setMode(location.hash === "#make" ? "make" : "daily");
+}
+$("tabDaily").addEventListener("click", () => setMode("daily"));
+$("tabMake").addEventListener("click", () => setMode("make"));
+$("soloAll").addEventListener("click", () => { document.body.classList.remove("solo"); try { history.replaceState(null, "", "/"); } catch (e) {} setMode("make"); });
+$("copyLink").addEventListener("click", async () => {
+  const link = location.origin + "/today";
+  try { await navigator.clipboard.writeText(link); status.textContent = "복사했어요. 이 링크는 늘 그날의 카드만 보여줘요."; }
+  catch (e) { status.textContent = "복사가 막혔어요. 이 주소를 쓰세요: " + link; }
+});
+window.addEventListener("hashchange", fromHash);
+// 자정(KST)이 지나면 오늘 카드로 넘어간다
+(function tick() {
+  const now = Date.now()+KST, wait = DAY - (now % DAY) + 1500;
+  setTimeout(() => { loadToday(); loadNext(); tick(); }, wait);
+})();
+
+// ---------- PNG 저장 ----------
+function savePng(st) {
+  let name;
+  if (mode === "make") { const dn = nextDay ?? todayDn(); drawCard(toCard(mine), dn, myBg === "photo" ? myPhotoImg : BG[myBg]); name = `my-card-${iso(dn)}.png`; }
+  else { if (!today) return; drawCard(today.c, today.day, imFor(today)); name = `today-card-${iso(today.day)}.png`; }
+  try {
+    cv.toBlob(blob => {
+      const a = document.createElement("a"), u = URL.createObjectURL(blob);
+      a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+      st.textContent = "저장했어요.";
+    }, "image/png");
+  } catch (e) { st.textContent = "여기선 저장할 수 없어요. 이미지를 길게 누르거나 우클릭해 저장해 주세요."; }
+}
+$("save").hidden = false; $("save2").hidden = false;
+$("save").addEventListener("click", () => savePng(status));
+$("save2").addEventListener("click", () => savePng(mstatus));
+
+// ---------- 시작 ----------
+BG.club.onload = schedule; BG.king.onload = schedule; BG.game.onload = schedule;
+fromHash();
+fontsFor(Object.values(SAMPLE).join(" ") + " 0123456789.-·‘’“”—DAYSUNMONTUEWEDTHUFRISAT아침점심저녁오늘의공부법양심법바로한가지만해보기만든사람").then(schedule);
+loadToday();
+}
+</script>
+</body>
+</html>
