@@ -65,7 +65,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .bgs button{display:grid;gap:4px;justify-items:center;padding:6px;font-size:13px;min-height:auto}
 .bgs img,.bgs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:grid;place-items:center;background:#120A1F;font-size:26px;color:var(--sub);background-size:cover;background-position:center}
 .bgs button[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,62,165,.35)}
-#mstatus{min-height:22px;margin:8px 2px 0;font-size:14px;color:var(--sub)}
+#mstatus,#astatus{min-height:22px;margin:8px 2px 0;font-size:14px;color:var(--sub)}
+.auth{margin:0 0 12px;padding:14px;border-radius:14px;border:1.5px solid var(--edge);background:#140B22}
+.authp{margin:0 0 10px;font-size:14px;color:var(--sub)}
+.wide{width:100%}
+.signup{display:flex;gap:8px;margin-top:8px}
+.signup button{flex:none}
+#authIn{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+#authIn[hidden]{display:none}
+#astatus:empty{display:none}
+.out{display:flex;align-items:center;min-height:44px;padding:9px 11px;border-radius:10px;border:2px dashed var(--edge);color:var(--sub)}
+.mine .btns{display:flex;gap:6px;flex:none}
+.mine .btns button{min-height:40px;white-space:nowrap}
 .save:disabled,.icon:disabled{opacity:.35;cursor:not-allowed}
 .mine{display:flex;align-items:center;gap:8px;padding:6px 0}
 .mine .t{flex:1}
@@ -116,6 +127,15 @@ body.solo .soloBar{display:flex;flex-wrap:wrap;justify-content:space-between;gap
       </div>
 
       <form id="viewMake" hidden autocomplete="off">
+        <div class="auth" id="authBox">
+          <div id="authOut">
+            <p class="authp">등록하려면 패스키로 로그인하세요. 비밀번호 없이 지문·얼굴·화면 잠금으로 들어가요.</p>
+            <button type="button" class="save wide" id="loginBtn">패스키로 로그인</button>
+            <div class="signup"><input id="newNick" maxlength="12" placeholder="처음이면 닉네임" aria-label="닉네임"><button type="button" id="signupBtn">패스키 만들기</button></div>
+          </div>
+          <div id="authIn" hidden><span id="whoami"></span><button type="button" id="logoutBtn">로그아웃</button></div>
+          <p id="astatus" role="status"></p>
+        </div>
         <p class="slotline" id="slotLine">줄 서는 중…</p>
         <div class="f"><span class="lb">배경</span>
           <div class="bgs" id="bgs">
@@ -152,7 +172,7 @@ body.solo .soloBar{display:flex;flex-wrap:wrap;justify-content:space-between;gap
         </div>
         <div class="two">
           <label class="f"><span class="lb">D-day 옆 문구</span><input data-k="dsub" maxlength="20"></label>
-          <label class="f"><span class="lb">만든 사람 (닉네임)</span><input data-k="nick" maxlength="12"></label>
+          <div class="f"><span class="lb">만든 사람</span><output id="nickOut" class="out">로그인하면 닉네임이 들어가요</output></div>
         </div>
         <div class="row2">
           <button type="button" id="loadToday">오늘 카드 가져오기</button>
@@ -163,8 +183,8 @@ body.solo .soloBar{display:flex;flex-wrap:wrap;justify-content:space-between;gap
           <button type="submit" class="save" id="submit">선착순 등록</button>
         </div>
         <p id="mstatus" role="status"></p>
-        <div id="mineBox" hidden><h2>내가 줄 선 카드</h2><ol id="mineList"></ol></div>
-        <p class="note">처음엔 예시(피터 드러커 템플릿)로 채워 뒀어요. 등록하면 그 날짜 0시(KST)에 모두에게 공개돼요. 올린 이 브라우저에서만 내릴 수 있어요. 한 사람당 하루 3장까지.</p>
+        <div id="mineBox" hidden><h2>내 카드</h2><p class="note" style="margin-top:0">내 카드는 지난 것, 아직 안 열린 것까지 나만 볼 수 있어요.</p><ol id="mineList"></ol></div>
+        <p class="note">처음엔 예시(피터 드러커 템플릿)로 채워 뒀어요. 등록하면 그 날짜 0시(KST)에 모두에게 공개돼요. 그 전까진 나만 볼 수 있고, 언제든 내릴 수 있어요. 한 사람당 하루 3장까지.</p>
       </form>
     </aside>
   </div>
@@ -441,10 +461,74 @@ function show(c) {
 const fmt = dn => { const t = ymd(dn); return `${t.m}월 ${t.d}일 (${DOWK[t.w]})`; };
 const fontsFor = txt => document.fonts && document.fonts.load ? Promise.all([400,700,900].map(w => document.fonts.load(F(w,24), txt))).catch(() => {}) : Promise.resolve();
 
-// 내가 올린 카드: 지우기 토큰은 이 브라우저에만 남는다
-const MINE_KEY = "todays-image-mine";
-const myList = () => { try { const a = JSON.parse(localStorage.getItem(MINE_KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && Number.isInteger(x.day) && typeof x.token === "string") : []; } catch (e) { return []; } };
-const saveMine = a => { try { localStorage.setItem(MINE_KEY, JSON.stringify(a.slice(-50))); } catch (e) {} };
+// ---------- 패스키 로그인 ----------
+let me = null, myCards = [], peek = null;
+const astatus = $("astatus");
+const b64u = buf => { let t = ""; for (const x of new Uint8Array(buf)) t += String.fromCharCode(x); return btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/") + "===".slice((t.length+3)%4)), c => c.charCodeAt(0));
+async function post(url, body) {
+  const r = await fetch(url, {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body || {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(typeof j.error === "string" ? j.error : "잠시 뒤 다시 해 주세요."); e.status = r.status; throw e; }
+  return j;
+}
+const hasPasskey = () => !!(window.PublicKeyCredential && navigator.credentials);
+async function signup() {
+  const nick = $("newNick").value.trim();
+  if (!nick) { astatus.textContent = "닉네임부터 적어 주세요."; $("newNick").focus(); return; }
+  if (!hasPasskey()) { astatus.textContent = "이 브라우저는 패스키를 지원하지 않아요."; return; }
+  try {
+    astatus.textContent = "기기에서 패스키를 만들어 주세요…";
+    const o = await post("/api/auth/register/options", {nick});
+    const cred = await navigator.credentials.create({publicKey: {
+      rp: o.rp, user: {id: unb64u(o.user.id), name: o.user.name, displayName: o.user.displayName},
+      challenge: unb64u(o.challenge), pubKeyCredParams: o.pubKeyCredParams,
+      authenticatorSelection: o.authenticatorSelection, attestation: "none", timeout: 120000}});
+    const r = cred.response;
+    const pk = typeof r.getPublicKey === "function" ? r.getPublicKey() : null;
+    if (!pk) { astatus.textContent = "이 브라우저는 너무 오래돼서 패스키를 만들 수 없어요. 브라우저를 업데이트해 주세요."; return; }
+    const j = await post("/api/auth/register/verify", {cid: o.cid, id: cred.id, clientDataJSON: b64u(r.clientDataJSON),
+      authenticatorData: b64u(r.getAuthenticatorData()), publicKey: b64u(pk), alg: r.getPublicKeyAlgorithm()});
+    setMe(j.user); astatus.textContent = `반가워요, ${j.user.nick}! 다음부턴 「패스키로 로그인」만 누르면 돼요.`;
+  } catch (e) { astatus.textContent = e.name === "NotAllowedError" ? "패스키 만들기를 취소했어요." : e.message || "패스키를 만들지 못했어요."; }
+}
+async function login() {
+  if (!hasPasskey()) { astatus.textContent = "이 브라우저는 패스키를 지원하지 않아요."; return; }
+  try {
+    astatus.textContent = "기기에서 패스키를 골라 주세요…";
+    const o = await post("/api/auth/login/options");
+    const a = await navigator.credentials.get({publicKey: {challenge: unb64u(o.challenge), rpId: o.rpId, userVerification: "preferred", timeout: 120000}});
+    const r = a.response;
+    const j = await post("/api/auth/login/verify", {cid: o.cid, id: a.id, clientDataJSON: b64u(r.clientDataJSON),
+      authenticatorData: b64u(r.authenticatorData), signature: b64u(r.signature)});
+    setMe(j.user); astatus.textContent = "";
+  } catch (e) { astatus.textContent = e.name === "NotAllowedError" ? "로그인을 취소했어요. 패스키가 없으면 닉네임을 적고 「패스키 만들기」를 누르세요." : e.message || "로그인하지 못했어요."; }
+}
+async function logout() { try { await post("/api/auth/logout"); } catch (e) {} peek = null; setMe(null); }
+function setMe(u) {
+  me = u && typeof u.id === "string" ? {id: u.id, nick: str(u.nick, 12)} : null;
+  $("authOut").hidden = !!me; $("authIn").hidden = !me;
+  $("whoami").textContent = me ? `${me.nick} 님으로 로그인함` : "";
+  $("nickOut").textContent = me ? me.nick : "로그인하면 닉네임이 들어가요";
+  $("submit").disabled = !me;
+  $("submit").textContent = me ? "선착순 등록" : "로그인하면 등록할 수 있어요";
+  mine.nick = me ? me.nick : "";
+  loadMine(); loadToday();
+}
+async function loadMine() {
+  myCards = [];
+  if (me) {
+    try {
+      const r = await fetch("/api/mine", {cache:"no-store"});
+      if (r.ok) { const j = await r.json(); myCards = Array.isArray(j.cards) ? j.cards.filter(x => x && Number.isInteger(x.day)).map(x => ({day:x.day, c:toCard(flat(x.card || {})), bg:x.bg, photo: typeof x.photo === "string" && x.photo.startsWith("/photo/") ? x.photo : ""})) : []; }
+    } catch (e) {}
+  }
+  schedule();
+}
+$("loginBtn").addEventListener("click", login);
+$("signupBtn").addEventListener("click", signup);
+$("newNick").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); signup(); } });
+$("logoutBtn").addEventListener("click", logout);
 
 async function loadToday() {
   try {
@@ -452,7 +536,7 @@ async function loadToday() {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const c = toCard(flat(j.card || {}));
-    today = {day: j.day, kind: j.kind, c, bg: j.bg, photo: typeof j.photo === "string" && j.photo.startsWith("/photo/") ? j.photo : ""};
+    today = {day: j.day, kind: j.kind, c, bg: j.bg, photo: typeof j.photo === "string" && j.photo.startsWith("/photo/") ? j.photo : "", mine: j.mine === true};
     status.textContent = "";
     await fontsFor(Object.values(flat(j.card || {})).join(" "));
   } catch (e) { today = null; status.textContent = "오늘 카드를 불러오지 못했어요. 새로고침해 주세요."; }
@@ -471,7 +555,7 @@ function renderDaily() {
   $("dateTitle").textContent = fmt(today.day) + " · 오늘";
   if (document.body.classList.contains("solo")) $("soloDate").textContent = `${fmt(today.day)} 오늘의 카드 · 매일 0시(KST)에 바뀌어요`;
   $("kind").textContent = today.kind === "slot" ? `직접 만든 카드${today.c.nick ? " · "+today.c.nick : ""}` : today.kind === "rerun" ? "빈 날이라 재방송 중이에요" : "기본 카드";
-  $("del").hidden = !(today.kind === "slot" && myList().some(x => x.day === today.day));
+  $("del").hidden = !(today.kind === "slot" && today.mine);
 }
 
 // ---------- 직접 만들기 ----------
@@ -482,13 +566,14 @@ const SAMPLE = {series:"공부력", lab:"오늘의 공부법", tag:"예비 고3 
   i0:"이번 주말, 1시간마다 한 일을 한 줄씩 적는다", i1:"휴대폰·멍때리기처럼 새는 시간에 빨간 표시를 한다", i2:"다음 주말엔 빨간 칸 중 2시간만 공부로 바꾼다",
   cta:"오늘바로 한 가지만 해보기", nick:""};
 const form = $("viewMake"), inputs = [...form.querySelectorAll("[data-k]")];
-let mine = {...SAMPLE}, myBg = "club", myPhoto = "", myPhotoImg = null;
+let mine = {...SAMPLE, nick:""}, myBg = "club", myPhoto = "", myPhotoImg = null;
 try { const s = JSON.parse(localStorage.getItem("todays-image-draft") || "null"); if (s && typeof s === "object") { for (const k in LIM) if (typeof s[k] === "string") mine[k] = s[k].slice(0,LIM[k]); if (["club","king","game"].includes(s.bg)) myBg = s.bg; } } catch (e) {}
 const fillForm = () => inputs.forEach(el => { el.value = mine[el.dataset.k] ?? ""; });
 fillForm();
 function paintBgs() { for (const b of $("bgs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.bg === myBg)); }
 paintBgs();
 function renderMake() {
+  if (peek) { drawCard(peek.c, peek.day, imFor(peek)); show(peek.c); renderMine(); return; }
   const dn = nextDay ?? todayDn(), c = toCard(mine);
   drawCard(c, dn, myBg === "photo" ? myPhotoImg : BG[myBg]); show(c);
   renderMine();
@@ -508,14 +593,14 @@ function schedule() {
 let saveT = 0;
 form.addEventListener("input", e => {
   const k = e.target.dataset.k; if (!k) return;
-  mine[k] = e.target.value;
+  mine[k] = e.target.value; peek = null;
   clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("todays-image-draft", JSON.stringify({...mine, bg: myBg === "photo" ? "club" : myBg})); } catch (err) {} }, 500);
   schedule();
 });
 $("bgs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.bg === "photo" && (!myPhotoImg || e.detail > 1)) { $("photoIn").click(); return; }
-  myBg = b.dataset.bg; paintBgs(); schedule();
+  myBg = b.dataset.bg; peek = null; paintBgs(); schedule();
 });
 $("photoIn").addEventListener("change", () => {
   const file = $("photoIn").files[0]; if (!file) return;
@@ -538,11 +623,11 @@ $("photoIn").addEventListener("change", () => {
 });
 $("loadToday").addEventListener("click", () => {
   if (!today) { mstatus.textContent = "오늘 카드를 아직 못 불러왔어요."; return; }
-  mine = {...flat(today.c), nick: mine.nick, cta: today.c.cta || SAMPLE.cta};
+  mine = {...flat(today.c), nick: me ? me.nick : "", cta: today.c.cta || SAMPLE.cta}; peek = null;
   fillForm(); mstatus.textContent = "오늘 카드를 가져왔어요. 고쳐서 올려 보세요."; schedule();
 });
 $("clear").addEventListener("click", () => {
-  for (const k in mine) mine[k] = "";
+  for (const k in mine) mine[k] = ""; peek = null; mine.nick = me ? me.nick : "";
   mine.series = "공부력"; mine.cta = SAMPLE.cta; mine.tag = "예비 고3 · 공부력"; mine.dsub = "2028 수능까지";
   fillForm(); mstatus.textContent = "비웠어요."; schedule();
 });
@@ -550,6 +635,7 @@ $("clear").addEventListener("click", () => {
 // 선착순: 서버가 한 번의 쿼리로 '맨 마지막 날 + 1'을 잡아 준다
 form.addEventListener("submit", async e => {
   e.preventDefault();
+  if (!me) { astatus.textContent = "먼저 패스키로 로그인해 주세요."; $("authBox").scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if (!mine.h1.trim() || !mine.body.trim()) { mstatus.textContent = "헤드라인 둘째 줄과 본문은 꼭 채워 주세요."; return; }
   const btn = $("submit"); btn.disabled = true; mstatus.textContent = "줄 서는 중…";
   const data = {};
@@ -559,46 +645,55 @@ form.addEventListener("submit", async e => {
     const r = await fetch("/api/cards", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(data)});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
+      if (r.status === 401) setMe(null);
       mstatus.textContent = r.status === 429 ? "한 사람당 하루 3장까지만 올릴 수 있어요. 내일 다시 해 주세요."
         : r.status === 413 ? "사진이 너무 커요. 다른 사진으로 해 주세요."
         : (typeof j.error === "string" ? j.error : "지금은 등록할 수 없어요. 잠시 뒤 다시 해 주세요.");
       return;
     }
-    saveMine([...myList(), {day: j.day, token: j.token, h1: data.h1}]);
+    loadMine();
     mstatus.textContent = j.day > todayDn() ? `등록했어요! ${fmt(j.day)} 0시에 공개돼요. 그 전엔 아무도 못 봐요.` : "등록했어요! 오늘 카드로 바로 올라갔어요.";
     await loadNext();
     if (j.day <= todayDn()) { await loadToday(); setMode("daily"); }
   } catch (err) { mstatus.textContent = "지금은 등록할 수 없어요. 잠시 뒤 다시 해 주세요."; }
   finally { btn.disabled = false; }
 });
-async function removeCard(day, token) {
-  const r = await fetch("/api/cards/" + day, {method:"DELETE", headers:{authorization:"Bearer " + token}});
+async function removeCard(day) {
+  const r = await fetch("/api/cards/" + day, {method:"DELETE"});
   if (!r.ok && r.status !== 404) throw new Error(r.status);
-  saveMine(myList().filter(x => x.day !== day));
+  if (peek && peek.day === day) peek = null;
+  await loadMine();
 }
 $("del").addEventListener("click", async () => {
-  const m = today && myList().find(x => x.day === today.day); if (!m) return;
-  try { await removeCard(m.day, m.token); status.textContent = "카드를 내렸어요. 오늘은 재방송이 나와요."; await loadToday(); loadNext(); }
+  if (!today || !today.mine) return;
+  try { await removeCard(today.day); status.textContent = "카드를 내렸어요. 오늘은 재방송이 나와요."; await loadToday(); loadNext(); }
   catch (err) { status.textContent = "내리지 못했어요. 잠시 뒤 다시 해 주세요."; }
 });
 
-// 내가 줄 선(아직 안 열린) 카드: 날짜와 헤드라인만, 직접 내릴 수 있게
+// 내 카드: 지난 것·오늘·아직 안 열린 것 전부 — 보기 / 내리기
 function renderMine() {
-  const list = $("mineList"), t0 = todayDn(), rows = myList().filter(x => x.day > t0).sort((a,b) => a.day-b.day);
+  const list = $("mineList"), t0 = todayDn();
   list.innerHTML = "";
-  for (const m of rows) {
+  for (const m of [...myCards].sort((a,b) => b.day-a.day)) {
     const li = document.createElement("li"), row = document.createElement("div"); row.className = "mine";
     const tx = document.createElement("span"); tx.className = "t";
-    const sm = document.createElement("small"); sm.textContent = fmt(m.day);
-    tx.append(sm, str(m.h1, 20));
-    const del = document.createElement("button"); del.type = "button"; del.className = "danger sm"; del.textContent = "내리기";
-    del.addEventListener("click", async () => {
-      try { await removeCard(m.day, m.token); mstatus.textContent = `${fmt(m.day)} 카드를 내렸어요.`; loadNext(); renderMine(); }
-      catch (err) { mstatus.textContent = "내리지 못했어요. 잠시 뒤 다시 해 주세요."; }
-    });
-    row.append(tx, del); li.append(row); list.append(li);
+    const sm = document.createElement("small"); sm.textContent = `${fmt(m.day)} · ${m.day > t0 ? "공개 전" : m.day === t0 ? "오늘" : "지남"}`;
+    tx.append(sm, m.c.h[1] || "");
+    const btns = document.createElement("span"); btns.className = "btns";
+    const view = document.createElement("button"); view.type = "button"; view.textContent = peek && peek.day === m.day ? "보는 중" : "보기";
+    view.addEventListener("click", () => { peek = m; mstatus.textContent = `${fmt(m.day)} 내 카드를 보고 있어요. 입력하면 편집 화면으로 돌아가요.`; window.scrollTo({top:0, behavior:"smooth"}); schedule(); });
+    btns.append(view);
+    if (m.day >= t0) {
+      const del = document.createElement("button"); del.type = "button"; del.className = "danger sm"; del.textContent = "내리기";
+      del.addEventListener("click", async () => {
+        try { await removeCard(m.day); mstatus.textContent = `${fmt(m.day)} 카드를 내렸어요.`; loadNext(); if (m.day === t0) loadToday(); }
+        catch (err) { mstatus.textContent = "내리지 못했어요. 잠시 뒤 다시 해 주세요."; }
+      });
+      btns.append(del);
+    }
+    row.append(tx, btns); li.append(row); list.append(li);
   }
-  $("mineBox").hidden = rows.length === 0;
+  $("mineBox").hidden = myCards.length === 0;
 }
 
 // ---------- 화면 전환 + 주소 ----------
@@ -655,6 +750,7 @@ BG.club.onload = schedule; BG.king.onload = schedule; BG.game.onload = schedule;
 fromHash();
 fontsFor(Object.values(SAMPLE).join(" ") + " 0123456789.-·‘’“”—DAYSUNMONTUEWEDTHUFRISAT아침점심저녁오늘의공부법양심법바로한가지만해보기만든사람").then(schedule);
 loadToday();
+fetch("/api/auth/me", {cache:"no-store"}).then(r => r.ok ? r.json() : {user:null}).then(j => setMe(j.user), () => setMe(null));
 }
 </script>
 </body>
