@@ -2,7 +2,10 @@
 // 사이트와 똑같은 캔버스 코드로 그리므로 화면에서 보는 카드와 같은 그림이 나온다.
 import { chromium } from "playwright";
 
-const BASE = (process.env.SITE_URL || "https://today-image.officialgl.com").replace(/\/$/, "");
+// 커스텀 도메인이 Cloudflare 봇 차단에 걸리면 같은 배포의 *.pages.dev 주소로 그린다 (함수·D1·R2 동일)
+const CANDIDATES = [process.env.SITE_URL, "https://today-image.officialgl.com", process.env.PAGES_URL, "https://todays-image.pages.dev"]
+  .filter(Boolean).map(u => u.trim().replace(/\/$/, "")).filter((u, i, a) => u && a.indexOf(u) === i);
+let BASE = CANDIDATES[0];
 const TOKEN = (process.env.RENDER_TOKEN || "").trim();
 if (!TOKEN) { console.error("RENDER_TOKEN이 없어요."); process.exit(1); }
 const auth = { authorization: `Bearer ${TOKEN}`, "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 todays-image-render" };
@@ -32,6 +35,14 @@ async function must(res, what) {
   throw new Error(`${what} ${res.status} — ${msg}`);
 }
 
+// 봇 차단 없이 렌더러 API에 닿는 주소를 고른다
+for (const u of CANDIDATES) {
+  try {
+    const res = await fetch(`${u}/api/card?day=${today}`, { headers: auth });
+    if (res.headers.get("cf-mitigated")) { console.log(`· ${u}: Cloudflare 봇 차단 → 다음 주소`); continue; }
+    BASE = u; console.log(`· 그릴 주소: ${u} (${res.status})`); break;
+  } catch (e) { console.log(`· ${u}: 연결 안 됨 (${e.cause?.code || e.message})`); }
+}
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 let failed = 0;
 for (const day of days) {

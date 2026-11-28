@@ -10,6 +10,10 @@ on:
         description: "그릴 날(일수, 쉼표로). 비우면 오늘·내일"
         required: false
         default: ""
+      pages_url:
+        description: "봇 차단 우회용 *.pages.dev 주소 (비우면 https://todays-image.pages.dev)"
+        required: false
+        default: ""
 
 concurrency:
   group: render
@@ -34,4 +38,5 @@ jobs:
           RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL }}
           DAYS: ${{ github.event.inputs.days }}
+          PAGES_URL: ${{ github.event.inputs.pages_url || vars.PAGES_URL }}
         run: node render.mjs
