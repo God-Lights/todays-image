@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 const BASE = (process.env.SITE_URL || "https://today-image.officialgl.com").replace(/\/$/, "");
 const TOKEN = (process.env.RENDER_TOKEN || "").trim();
 if (!TOKEN) { console.error("RENDER_TOKEN이 없어요."); process.exit(1); }
-const auth = { authorization: `Bearer ${TOKEN}` };
+const auth = { authorization: `Bearer ${TOKEN}`, "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 todays-image-render" };
 const DAY = 864e5, KST = 9 * 3600e3;
 const today = Math.floor((Date.now() + KST) / DAY);
 const days = (process.env.DAYS || "").trim()
@@ -22,8 +22,14 @@ async function call(url, opts = {}) {
 }
 async function must(res, what) {
   if (res.ok) return res;
-  let msg = ""; try { msg = (await res.json()).error || ""; } catch {}
-  throw new Error(`${what} ${res.status}${msg ? " — " + msg : ""}`);
+  const text = await res.text().catch(() => "");
+  let msg = ""; try { msg = JSON.parse(text).error || ""; } catch {}
+  if (!msg) {
+    // 사이트 코드가 아닌 Cloudflare 앞단(봇 차단·방화벽)이 막은 경우
+    const mit = res.headers.get("cf-mitigated");
+    msg = `사이트까지 못 갔어요(Cloudflare 앞단 차단${mit ? ": cf-mitigated=" + mit : ""}). server=${res.headers.get("server")} ray=${res.headers.get("cf-ray")} 본문: ${text.replace(/\s+/g, " ").slice(0, 160)}`;
+  }
+  throw new Error(`${what} ${res.status} — ${msg}`);
 }
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
