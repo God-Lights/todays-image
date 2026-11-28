@@ -68,7 +68,7 @@ for (const day of days) {
     if (!src.startsWith("data:image/png")) throw new Error("카드 이미지가 안 그려졌어요");
     const png = Buffer.from(src.split(",")[1], "base64");
     await must(await call(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/png" }, body: png }), "PNG 업로드");
-    // 같은 그림의 JPEG (인스타 게시는 JPEG만 받는다)
+    // 같은 그림의 JPEG (가벼워서 카톡 메시지 이미지로 씀)
     const jsrc = await page.evaluate(() => { const im = document.getElementById("cardImg"), c = document.createElement("canvas"); c.width = c.height = 1080; c.getContext("2d").drawImage(im, 0, 0, 1080, 1080); return c.toDataURL("image/jpeg", 0.92); });
     const jpg = Buffer.from(jsrc.split(",")[1], "base64");
     await must(await call(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/jpeg" }, body: jpg }), "JPEG 업로드");

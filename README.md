@@ -23,8 +23,8 @@
 | `functions/png/[file].js` | R2의 카드 이미지. 오늘 날짜만 내보냄, 아직 없으면 503 |
 | `functions/api/card.js`, `functions/api/png/[day].js` | 렌더러 전용(`RENDER_TOKEN`): 아무 날 카드 조회, 오늘·내일 이미지 업로드 |
 | `scripts/render/render.mjs` | Playwright로 사이트를 열어 사이트와 똑같은 캔버스로 그린 뒤 PNG·JPEG 업로드. 시계를 그날 아침 7시로 고정 |
-| `.github/workflows/render.yml` | 23:00 KST에 오늘+내일, 00:07 KST에 한 번 더, 07:30 KST에 다시 그리고 인스타 게시. 수동 실행도 됨 |
-| `functions/api/ig/post.js`, `lib/ig.js` | 렌더러 전용: 오늘 카드 JPEG + 카드 글로 만든 캡션을 인스타에 게시(피드, `IG_STORY=1`이면 스토리도). AI 라벨 붙임, 같은 날 두 번 안 올림, 토큰은 일주일마다 자동 갱신해 D1에 저장 |
+| `.github/workflows/render.yml` | 23:00 KST에 오늘+내일, 00:07 KST에 한 번 더, 07:30 KST에 다시 그리고 카톡 보내기. 수동 실행도 됨 |
+| `functions/api/kakao/*`, `lib/kakao.js` | 카톡 "나에게 보내기": 관리자가 `/api/kakao/login`으로 한 번 연결 → 매일 07:30 오늘 카드(이미지+버튼)를 나와의 채팅으로. refresh token 자동 갱신(D1 settings), 하루 한 번만(D1 sends) |
 | `lib/cards.js` | 기본 카드 100장(2026-11-27 ~ 2027-03-06, 공부력 연구 카드 + 풍자 카드), 공용 함수. 직접 만든 카드는 2027-03-07부터 줄을 선다 |
 | `schema.sql` | D1 스키마 |
 
@@ -38,12 +38,15 @@
 
 패스키는 도메인에 묶인다: `today-image.officialgl.com`에서 만든 패스키는 `*.pages.dev` 주소에선 안 되니 커스텀 도메인으로 쓰기.
 
-## 인스타그램 자동 게시
+## 카카오톡 자동 보내기 (나에게 보내기)
 
-1. 인스타 계정을 프로페셔널 계정(비즈니스 또는 크리에이터, 스토리까지 하려면 비즈니스)으로 전환
-2. developers.facebook.com → 앱 만들기 → Instagram 제품 추가 → "Instagram 로그인으로 API 설정" → 계정 연결 후 **액세스 토큰 생성** (권한: `instagram_business_basic`, `instagram_business_content_publish`)
-3. Cloudflare Pages 환경 변수: `IG_TOKEN`(위 토큰), 선택 `IG_STORY=1` → 다시 배포
-4. GitHub Actions → 「오늘 카드 PNG」 → Run workflow에서 "그린 뒤 인스타에 올리기" 체크로 시험 게시
+1. developers.kakao.com → 앱 만들기 → **REST API 키** 복사
+2. 플랫폼 → Web 사이트 도메인에 `https://today-image.officialgl.com` 등록 (메시지 버튼 링크용)
+3. 카카오 로그인 켜기 → Redirect URI에 `https://today-image.officialgl.com/api/kakao/callback` 등록
+4. 동의항목 → **카카오톡 메시지 전송(talk_message)** 켜기
+5. Cloudflare 환경 변수: `KAKAO_REST_KEY`(필수), `KAKAO_CLIENT_SECRET`(시크릿을 켰다면), `ADMIN_USER_IDS`(내 사용자 id) → 다시 배포
+6. 사이트에 패스키로 로그인 → `https://today-image.officialgl.com/api/kakao/login` 열기 → 카카오 동의
+7. GitHub Actions → Run workflow에서 "그린 뒤 카톡으로 보내기" 체크로 시험
 
 ## GitHub
 

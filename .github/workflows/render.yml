@@ -4,19 +4,19 @@ on:
   schedule:
     - cron: "0 14 * * *"    # 23:00 KST — 오늘 + 내일(자정에 바로 나가게)
     - cron: "7 15 * * *"    # 00:07 KST — 혹시 빠졌을 때 한 번 더
-    - cron: "30 22 * * *"   # 07:30 KST — 오늘 카드 다시 확인 + 인스타 게시
+    - cron: "30 22 * * *"   # 07:30 KST — 오늘 카드 다시 확인 + 카톡 보내기
   workflow_dispatch:
     inputs:
       days:
         description: "그릴 날(일수, 쉼표로). 비우면 오늘·내일"
         required: false
         default: ""
-      post:
-        description: "그린 뒤 인스타에 올리기"
+      send:
+        description: "그린 뒤 카톡으로 보내기"
         type: boolean
         default: false
       force:
-        description: "오늘 이미 올렸어도 또 올리기"
+        description: "오늘 이미 보냈어도 또 보내기"
         type: boolean
         default: false
       pages_url:
@@ -49,8 +49,8 @@ jobs:
           DAYS: ${{ github.event.inputs.days }}
           PAGES_URL: ${{ github.event.inputs.pages_url || vars.PAGES_URL }}
         run: node render.mjs
-      - name: 인스타그램 게시
-        if: github.event.schedule == '30 22 * * *' || github.event.inputs.post == 'true'
+      - name: 카톡 보내기
+        if: github.event.schedule == '30 22 * * *' || github.event.inputs.send == 'true'
         env:
           RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL }}
