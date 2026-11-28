@@ -42,3 +42,6 @@ CREATE TABLE IF NOT EXISTS rate (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day)
 );
+-- 인스타그램: 갱신된 토큰 등 설정값, 게시 기록(같은 날 두 번 안 올리게)
+CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ig_posts (day INTEGER NOT NULL, kind TEXT NOT NULL, media_id TEXT NOT NULL, posted_at INTEGER NOT NULL, PRIMARY KEY (day, kind));
