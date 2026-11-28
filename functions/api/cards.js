@@ -1,10 +1,11 @@
 import { FIRST_FREE, todayDn, cleanCard, json } from "../../lib/cards.js";
 import { getUser } from "../../lib/auth.js";
+import { invalidatePng } from "../../lib/today.js";
 
 const PER_DAY = 3;            // 한 사람당 하루 등록 수
 const MAX_PHOTO = 900_000;    // data URL 글자 수
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "패스키로 로그인해야 올릴 수 있어요." }, 401);
   if (Number(request.headers.get("content-length") || 0) > 1_200_000) return json({ error: "사진이 너무 커요." }, 413);
@@ -41,6 +42,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(
       "INSERT INTO rate (user_id, day, n) VALUES (?1, ?2, 1) ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1"
     ).bind(user.id, today).run();
+    await invalidatePng(env, row.day, waitUntil);
     return json({ day: row.day });
   } catch (e) {
     if (photoKey) await env.PHOTOS.delete(photoKey);

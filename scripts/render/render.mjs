@@ -1,0 +1,54 @@
+// 오늘·내일 카드를 실제 브라우저로 그려 PNG로 올린다.
+// 사이트와 똑같은 캔버스 코드로 그리므로 화면에서 보는 카드와 같은 그림이 나온다.
+import { chromium } from "playwright";
+
+const BASE = (process.env.SITE_URL || "https://today-image.officialgl.com").replace(/\/$/, "");
+const TOKEN = process.env.RENDER_TOKEN;
+if (!TOKEN) { console.error("RENDER_TOKEN이 없어요."); process.exit(1); }
+const auth = { authorization: `Bearer ${TOKEN}` };
+const DAY = 864e5, KST = 9 * 3600e3;
+const today = Math.floor((Date.now() + KST) / DAY);
+const days = (process.env.DAYS || "").trim()
+  ? process.env.DAYS.split(",").map(s => Number(s.trim())).filter(Number.isInteger)
+  : [today, today + 1];
+const iso = d => new Date(d * DAY).toISOString().slice(0, 10);
+
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+let failed = 0;
+for (const day of days) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1280 }, timezoneId: "Asia/Seoul", locale: "ko-KR" });
+  try {
+    const r = await fetch(`${BASE}/api/card?day=${day}`, { headers: auth });
+    if (!r.ok) throw new Error(`카드 ${r.status}`);
+    const card = await r.json();
+    const page = await ctx.newPage();
+    // 하루 종일 쓰는 그림이라 시계를 그날 아침 7시(KST)로 고정 → 날짜 줄이 늘 "아침"
+    await page.clock.setFixedTime(new Date(day * DAY - KST + 7 * 3600e3));
+    // 페이지가 부르는 API를 이 날의 카드로 바꿔 끼운다
+    await page.route("**/api/today", route => route.fulfill({ json: card }));
+    await page.route("**/api/next", route => route.fulfill({ json: { day } }));
+    await page.route("**/api/auth/me", route => route.fulfill({ json: { user: null } }));
+    await page.route("**/photo/**", async route => {
+      const res = await fetch(route.request().url(), { headers: auth });
+      await route.fulfill({ status: res.status, headers: { "content-type": res.headers.get("content-type") || "image/jpeg" }, body: Buffer.from(await res.arrayBuffer()) });
+    });
+    await page.goto(`${BASE}/#today`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(3000);   // 배경·글꼴이 다 들어온 뒤 마지막으로 다시 그려질 때까지
+    const src = await page.$eval("#cardImg", el => el.src);
+    if (!src.startsWith("data:image/png")) throw new Error("카드 이미지가 안 그려졌어요");
+    const png = Buffer.from(src.split(",")[1], "base64");
+    const up = await fetch(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/png" }, body: png });
+    if (!up.ok) throw new Error(`업로드 ${up.status} ${await up.text()}`);
+    // 같은 그림의 JPEG (인스타 게시는 JPEG만 받는다)
+    const jsrc = await page.evaluate(() => { const im = document.getElementById("cardImg"), c = document.createElement("canvas"); c.width = c.height = 1080; c.getContext("2d").drawImage(im, 0, 0, 1080, 1080); return c.toDataURL("image/jpeg", 0.92); });
+    const jpg = Buffer.from(jsrc.split(",")[1], "base64");
+    const up2 = await fetch(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/jpeg" }, body: jpg });
+    if (!up2.ok) throw new Error(`JPEG 업로드 ${up2.status} ${await up2.text()}`);
+    console.log(`✓ ${iso(day)} (${card.kind}) PNG ${Math.round(png.length / 1024)}KB · JPEG ${Math.round(jpg.length / 1024)}KB`);
+  } catch (e) {
+    failed++; console.error(`✗ ${iso(day)}: ${e.message}`);
+  } finally { await ctx.close(); }
+}
+await browser.close();
+process.exit(failed ? 1 : 0);

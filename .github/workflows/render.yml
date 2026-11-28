@@ -1,0 +1,37 @@
+name: 오늘 카드 PNG
+
+on:
+  schedule:
+    - cron: "0 14 * * *"    # 23:00 KST — 오늘 + 내일(자정에 바로 나가게)
+    - cron: "7 15 * * *"    # 00:07 KST — 혹시 빠졌을 때 한 번 더
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "그릴 날(일수, 쉼표로). 비우면 오늘·내일"
+        required: false
+        default: ""
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: scripts/render
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 그리기 + 올리기
+        env:
+          RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          DAYS: ${{ github.event.inputs.days }}
+        run: node render.mjs

@@ -1,0 +1,6 @@
+{
+  "name": "todays-image-render",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright": "1.49.1" }
+}
