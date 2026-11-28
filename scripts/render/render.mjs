@@ -3,7 +3,7 @@
 import { chromium } from "playwright";
 
 const BASE = (process.env.SITE_URL || "https://today-image.officialgl.com").replace(/\/$/, "");
-const TOKEN = process.env.RENDER_TOKEN;
+const TOKEN = (process.env.RENDER_TOKEN || "").trim();
 if (!TOKEN) { console.error("RENDER_TOKEN이 없어요."); process.exit(1); }
 const auth = { authorization: `Bearer ${TOKEN}` };
 const DAY = 864e5, KST = 9 * 3600e3;
@@ -13,13 +13,25 @@ const days = (process.env.DAYS || "").trim()
   : [today, today + 1];
 const iso = d => new Date(d * DAY).toISOString().slice(0, 10);
 
+// 네트워크가 잠깐 끊겨도 세 번까지 다시 시도한다
+async function call(url, opts = {}) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(url, opts); }
+    catch (e) { if (i >= 3) throw new Error(`${url} 연결 실패: ${e.cause?.code || e.message}`); await new Promise(r => setTimeout(r, 2000 * i)); }
+  }
+}
+async function must(res, what) {
+  if (res.ok) return res;
+  let msg = ""; try { msg = (await res.json()).error || ""; } catch {}
+  throw new Error(`${what} ${res.status}${msg ? " — " + msg : ""}`);
+}
+
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 let failed = 0;
 for (const day of days) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1280 }, timezoneId: "Asia/Seoul", locale: "ko-KR" });
   try {
-    const r = await fetch(`${BASE}/api/card?day=${day}`, { headers: auth });
-    if (!r.ok) throw new Error(`카드 ${r.status}`);
+    const r = await must(await call(`${BASE}/api/card?day=${day}`, { headers: auth }), "카드 조회");
     const card = await r.json();
     const page = await ctx.newPage();
     // 하루 종일 쓰는 그림이라 시계를 그날 아침 7시(KST)로 고정 → 날짜 줄이 늘 "아침"
@@ -29,7 +41,7 @@ for (const day of days) {
     await page.route("**/api/next", route => route.fulfill({ json: { day } }));
     await page.route("**/api/auth/me", route => route.fulfill({ json: { user: null } }));
     await page.route("**/photo/**", async route => {
-      const res = await fetch(route.request().url(), { headers: auth });
+      const res = await call(route.request().url(), { headers: auth });
       await route.fulfill({ status: res.status, headers: { "content-type": res.headers.get("content-type") || "image/jpeg" }, body: Buffer.from(await res.arrayBuffer()) });
     });
     await page.goto(`${BASE}/#today`, { waitUntil: "networkidle" });
@@ -38,13 +50,11 @@ for (const day of days) {
     const src = await page.$eval("#cardImg", el => el.src);
     if (!src.startsWith("data:image/png")) throw new Error("카드 이미지가 안 그려졌어요");
     const png = Buffer.from(src.split(",")[1], "base64");
-    const up = await fetch(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/png" }, body: png });
-    if (!up.ok) throw new Error(`업로드 ${up.status} ${await up.text()}`);
+    await must(await call(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/png" }, body: png }), "PNG 업로드");
     // 같은 그림의 JPEG (인스타 게시는 JPEG만 받는다)
     const jsrc = await page.evaluate(() => { const im = document.getElementById("cardImg"), c = document.createElement("canvas"); c.width = c.height = 1080; c.getContext("2d").drawImage(im, 0, 0, 1080, 1080); return c.toDataURL("image/jpeg", 0.92); });
     const jpg = Buffer.from(jsrc.split(",")[1], "base64");
-    const up2 = await fetch(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/jpeg" }, body: jpg });
-    if (!up2.ok) throw new Error(`JPEG 업로드 ${up2.status} ${await up2.text()}`);
+    await must(await call(`${BASE}/api/png/${day}`, { method: "PUT", headers: { ...auth, "content-type": "image/jpeg" }, body: jpg }), "JPEG 업로드");
     console.log(`✓ ${iso(day)} (${card.kind}) PNG ${Math.round(png.length / 1024)}KB · JPEG ${Math.round(jpg.length / 1024)}KB`);
   } catch (e) {
     failed++; console.error(`✗ ${iso(day)}: ${e.message}`);

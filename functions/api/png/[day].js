@@ -1,9 +1,9 @@
 import { json, todayDn } from "../../../lib/cards.js";
-import { isRenderer, PNG_KEY, JPG_KEY } from "../../../lib/today.js";
+import { isRenderer, rendererDenied, PNG_KEY, JPG_KEY } from "../../../lib/today.js";
 
 // 렌더러 전용: 그린 PNG/JPEG를 R2에 올린다 (오늘·내일만)
 export async function onRequestPut({ request, params, env }) {
-  if (!isRenderer(request, env)) return json({ error: "권한이 없어요." }, 403);
+  if (!isRenderer(request, env)) return rendererDenied(env);
   const day = Number(params.day), t = todayDn();
   if (!Number.isInteger(day) || day < t || day > t + 1) return json({ error: "오늘이나 내일만 올릴 수 있어요." }, 400);
   const buf = new Uint8Array(await request.arrayBuffer());
